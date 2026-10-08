@@ -70,27 +70,31 @@ class OllamaProvider(LLMProvider):
         messages = self._messages(messages=request.messages)
 
         try:
-            stream = await self._client.chat(
-                model=request.model or self._default_model,
-                messages=messages,
-                tools=self._tools(request.tools) or None,
-                stream=True,
-                think=False,
-            )
+            async with asyncio.timeout(self._timeout):
+                stream = await self._client.chat(
+                    model=request.model or self._default_model,
+                    messages=messages,
+                    tools=self._tools(request.tools) or None,
+                    stream=True,
+                    think=False,
+                )
 
-            async for chunk in stream:
-                content = chunk.message.content
+                async for chunk in stream:
+                    content = chunk.message.content
 
-                usage = None
+                    usage = None
 
-                if chunk.prompt_eval_count is not None or chunk.eval_count is not None:
-                    usage = LLMUsage(
-                        input_tokens=chunk.prompt_eval_count or 0,
-                        output_tokens=chunk.eval_count or 0,
-                    )
+                    if (
+                        chunk.prompt_eval_count is not None
+                        or chunk.eval_count is not None
+                    ):
+                        usage = LLMUsage(
+                            input_tokens=chunk.prompt_eval_count or 0,
+                            output_tokens=chunk.eval_count or 0,
+                        )
 
-                if content or usage is not None:
-                    yield LLMStreamChunk(content=content or None, usage=usage)
+                    if content or usage is not None:
+                        yield LLMStreamChunk(content=content or None, usage=usage)
 
         except asyncio.TimeoutError as ex:
             raise LLMProviderTimeoutError() from ex

@@ -303,6 +303,10 @@ class ConversationOrchestratorService:
             content=response.content,
         )
 
+    def _sse_event(self, data: str) -> str:
+        lines = data.splitlines() or [""]
+        return "".join(f"data: {line}\n" for line in lines) + "\n"
+
     def _sse_error(self, code: str, message: str) -> str:
         payload = json.dumps({"error": {"code": code, "message": message}})
 
@@ -369,7 +373,7 @@ class ConversationOrchestratorService:
             ):
                 if chunk.content:
                     buffer.append(chunk.content)
-                    yield f"data: {chunk.content}\n\n"
+                    yield self._sse_event(chunk.content)
 
                 if chunk.usage is not None:
                     provider_usage = chunk.usage

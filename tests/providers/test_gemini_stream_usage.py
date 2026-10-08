@@ -1,3 +1,4 @@
+import asyncio
 from unittest.mock import AsyncMock
 
 import pytest
@@ -73,3 +74,23 @@ async def test_gemini_stream_passes_tools_and_system_instruction():
     assert config is not None
     assert config.tools
     assert config.system_instruction == ["Be concise"]
+
+
+@pytest.mark.asyncio
+async def test_gemini_stream_timeout_covers_stream_iteration():
+    provider = GeminiProvider(api_key="test", default_model="gemini", timeout=0.01)
+
+    async def fake_stream():
+        await asyncio.sleep(0.05)
+        yield FakeChunk(text="late")
+
+    provider._client.aio.models.generate_content_stream = AsyncMock(
+        return_value=fake_stream()
+    )
+
+    request = LLMRequest(messages=[LLMMessage(role=LLMMessageRole.USER, content="Hi")])
+
+    with pytest.raises(Exception) as exc_info:
+        _ = [chunk async for chunk in provider.generate_stream(request)]
+
+    assert exc_info.value.__class__.__name__ == "LLMProviderTimeoutError"

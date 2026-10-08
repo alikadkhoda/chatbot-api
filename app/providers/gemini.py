@@ -82,17 +82,18 @@ class GeminiProvider(LLMProvider):
                     config=config,
                 )
 
-            async for chunk in stream:
-                usage = None
-                if chunk.usage_metadata:
-                    usage = LLMUsage(
-                        input_tokens=chunk.usage_metadata.prompt_token_count or 0,
-                        output_tokens=chunk.usage_metadata.candidates_token_count or 0,
-                    )
+                async for chunk in stream:
+                    usage = None
+                    if chunk.usage_metadata:
+                        usage = LLMUsage(
+                            input_tokens=chunk.usage_metadata.prompt_token_count or 0,
+                            output_tokens=chunk.usage_metadata.candidates_token_count
+                            or 0,
+                        )
 
-                content = chunk.text or None
-                if content is not None or usage is not None:
-                    yield LLMStreamChunk(content=content, usage=usage)
+                    content = chunk.text or None
+                    if content is not None or usage is not None:
+                        yield LLMStreamChunk(content=content, usage=usage)
         except asyncio.TimeoutError as ex:
             raise LLMProviderTimeoutError() from ex
 

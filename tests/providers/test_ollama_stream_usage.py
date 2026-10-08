@@ -1,3 +1,4 @@
+import asyncio
 from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
@@ -257,3 +258,27 @@ async def test_send_message_does_not_record_provider_usage_again(
     )
 
     orchestrator.rate_limit_service.record_provider_usage.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_ollama_stream_timeout_covers_stream_iteration():
+    provider = OllamaProvider(
+        host="http://localhost:11434",
+        default_model="llama3",
+        timeout=0.01,
+    )
+
+    async def fake_ollama_stream():
+        await asyncio.sleep(0.05)
+        yield FakeChunk(content="late")
+
+    provider._client.chat = AsyncMock(return_value=fake_ollama_stream())
+
+    request = LLMRequest(
+        messages=[LLMMessage(role=LLMMessageRole.USER, content="Hello")]
+    )
+
+    with pytest.raises(Exception) as exc_info:
+        _ = [chunk async for chunk in provider.generate_stream(request)]
+
+    assert exc_info.value.__class__.__name__ == "LLMProviderTimeoutError"

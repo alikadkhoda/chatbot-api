@@ -50,6 +50,37 @@ def make_context(messages=None, estimated_tokens=100):
 
 
 @pytest.mark.asyncio
+async def test_stream_frames_multiline_content_as_sse_data_lines(
+    orchestrator,
+):
+    user_id = uuid4()
+    chat_id = uuid4()
+
+    orchestrator.rate_limit_service.check_cost_token_limit = AsyncMock(
+        return_value=UsageReservation(tokens=100, cost=1.0)
+    )
+    context = make_context(estimated_tokens=100)
+    orchestrator._prepare_conversation = AsyncMock(return_value=context)
+    orchestrator._update_summary_if_needed = AsyncMock(return_value=context)
+    orchestrator.tool_registry.definitions.return_value = []
+
+    async def fake_stream(request):
+        yield LLMStreamChunk(content="Hello\nworld")
+
+    orchestrator._stream_with_retry = fake_stream
+    orchestrator.message_service.create_assistant_message = AsyncMock()
+
+    chunks = [
+        chunk
+        async for chunk in orchestrator.stream_message(
+            chat_id=chat_id, user_id=user_id, content="Hello"
+        )
+    ]
+
+    assert chunks[0] == "data: Hello\ndata: world\n\n"
+
+
+@pytest.mark.asyncio
 async def test_stream_records_actual_provider_usage(
     orchestrator,
 ):
