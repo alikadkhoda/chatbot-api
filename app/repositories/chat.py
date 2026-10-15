@@ -20,10 +20,15 @@ class ChatRepository(BaseRepository):
 
         return result.scalar_one_or_none()
 
-    async def get_all_for_user(self, user_id: UUID) -> list[Chat]:
-        stmt = (
-            select(Chat).where(Chat.user_id == user_id).order_by(Chat.created_at.desc())
-        )
+    async def get_all_for_user(
+        self, user_id: UUID, search: str | None = None
+    ) -> list[Chat]:
+        stmt = select(Chat).where(Chat.user_id == user_id)
+
+        if search is not None:
+            stmt = stmt.where(Chat.title.ilike(f"%{search}%"))
+
+        stmt = stmt.order_by(Chat.created_at.desc(), Chat.id.desc())
 
         result = await self.session.execute(stmt)
 

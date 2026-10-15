@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.dependencies.auth import get_current_active_user
 from app.dependencies.services import get_chat_service
@@ -24,8 +24,9 @@ async def create_chat(
 async def get_chats(
     service: ChatService = Depends(get_chat_service),
     current_user: User = Depends(get_current_active_user),
+    search: str | None = Query(default=None, min_length=1, max_length=255),
 ) -> list[ChatRead]:
-    return await service.get_chats(user_id=current_user.id)
+    return await service.get_chats(user_id=current_user.id, search=search)
 
 
 @router.get("/{chat_id}", response_model=ChatRead)

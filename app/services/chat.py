@@ -19,8 +19,10 @@ class ChatService:
 
         return ChatRead.model_validate(chat)
 
-    async def get_chats(self, user_id: UUID) -> list[ChatRead]:
-        chats = await self.repository.get_all_for_user(user_id)
+    async def get_chats(
+        self, user_id: UUID, search: str | None = None
+    ) -> list[ChatRead]:
+        chats = await self.repository.get_all_for_user(user_id=user_id, search=search)
 
         return [ChatRead.model_validate(chat) for chat in chats]
 
