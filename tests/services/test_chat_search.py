@@ -19,8 +19,7 @@ async def test_get_chats_passes_search_to_repository() -> None:
 
     assert result == []
     repository.get_all_for_user.assert_awaited_once_with(
-        user_id=user_id,
-        search="fastapi",
+        user_id=user_id, search="fastapi", limit=50, offset=0
     )
 
 
@@ -44,6 +43,5 @@ async def test_get_chats_maps_search_results() -> None:
     assert len(result) == 1
     assert result[0].title == "FastAPI project"
     repository.get_all_for_user.assert_awaited_once_with(
-        user_id=user_id,
-        search="fast",
+        user_id=user_id, search="fast", limit=50, offset=0
     )

@@ -30,13 +30,20 @@ class MessageRepository(BaseRepository):
 
         return result.scalar_one_or_none()
 
-    async def get_all_for_chat(self, chat_id: UUID, user_id: UUID) -> list[Message]:
+    async def get_all_for_chat(
+        self, chat_id: UUID, user_id: UUID, limit: int | None = None, offset: int = 0
+    ) -> list[Message]:
         stmt = (
             select(Message)
             .join(Chat, Chat.id == Message.chat_id)
             .where(Message.chat_id == chat_id, Chat.user_id == user_id)
-            .order_by(Message.created_at.asc())
+            .order_by(Message.created_at.asc(), Message.id.asc())
         )
+
+        if limit is not None:
+            stmt = stmt.limit(limit)
+        if offset:
+            stmt = stmt.offset(offset)
 
         result = await self.session.execute(stmt)
 

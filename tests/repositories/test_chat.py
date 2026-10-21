@@ -42,3 +42,18 @@ async def test_get_all_for_user_without_search_keeps_list_behavior() -> None:
     assert "chats.user_id" in statement_text
     assert "chats.created_at DESC" in statement_text
     assert "chats.id DESC" in statement_text
+
+
+@pytest.mark.asyncio
+async def test_get_all_for_user_applies_limit_and_offset() -> None:
+    session = Mock()
+    result = Mock()
+    result.scalars.return_value.all.return_value = []
+    session.execute = AsyncMock(return_value=result)
+    repository = ChatRepository(session=session)
+
+    await repository.get_all_for_user(user_id=uuid4(), limit=10, offset=20)
+
+    statement_text = str(session.execute.await_args.args[0])
+    assert "LIMIT" in statement_text
+    assert "OFFSET" in statement_text

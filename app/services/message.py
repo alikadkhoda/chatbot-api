@@ -66,9 +66,11 @@ class MessageService:
             chat_id=chat_id, user_id=user_id, data=data
         )
 
-    async def get_messages(self, chat_id: UUID, user_id: UUID) -> list[MessageRead]:
+    async def get_messages(
+        self, chat_id: UUID, user_id: UUID, limit: int = 50, offset: int = 0
+    ) -> list[MessageRead]:
         messages = await self.message_repository.get_all_for_chat(
-            chat_id=chat_id, user_id=user_id
+            chat_id=chat_id, user_id=user_id, limit=limit, offset=offset
         )
 
         return [MessageRead.model_validate(message) for message in messages]

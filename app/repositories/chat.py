@@ -21,7 +21,11 @@ class ChatRepository(BaseRepository):
         return result.scalar_one_or_none()
 
     async def get_all_for_user(
-        self, user_id: UUID, search: str | None = None
+        self,
+        user_id: UUID,
+        search: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
     ) -> list[Chat]:
         stmt = select(Chat).where(Chat.user_id == user_id)
 
@@ -29,6 +33,11 @@ class ChatRepository(BaseRepository):
             stmt = stmt.where(Chat.title.ilike(f"%{search}%"))
 
         stmt = stmt.order_by(Chat.created_at.desc(), Chat.id.desc())
+
+        if limit is not None:
+            stmt = stmt.limit(limit)
+        if offset:
+            stmt = stmt.offset(offset)
 
         result = await self.session.execute(stmt)
 

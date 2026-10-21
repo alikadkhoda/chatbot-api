@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.dependencies.auth import get_current_active_user
 from app.dependencies.services import get_message_service
@@ -28,8 +28,12 @@ async def get_messages(
     chat_id: UUID,
     service: MessageService = Depends(get_message_service),
     current_user: User = Depends(get_current_active_user),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
 ) -> list[MessageRead]:
-    return await service.get_messages(chat_id=chat_id, user_id=current_user.id)
+    return await service.get_messages(
+        chat_id=chat_id, user_id=current_user.id, limit=limit, offset=offset
+    )
 
 
 @router.get("/{message_id}", response_model=MessageRead)

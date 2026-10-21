@@ -25,8 +25,12 @@ async def get_chats(
     service: ChatService = Depends(get_chat_service),
     current_user: User = Depends(get_current_active_user),
     search: str | None = Query(default=None, min_length=1, max_length=255),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
 ) -> list[ChatRead]:
-    return await service.get_chats(user_id=current_user.id, search=search)
+    return await service.get_chats(
+        user_id=current_user.id, search=search, limit=limit, offset=offset
+    )
 
 
 @router.get("/{chat_id}", response_model=ChatRead)
