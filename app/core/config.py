@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -58,6 +60,9 @@ class Settings(BaseSettings):
     ai: AISetting
 
     redis_url: str
+
+    upload_dir: Path = Path("uploads")
+    max_upload_size_bytes: int = Field(default=10 * 1024 * 1024, ge=1)
 
     model_config = SettingsConfigDict(
         env_file=".env", case_sensitive=False, env_nested_delimiter="__"

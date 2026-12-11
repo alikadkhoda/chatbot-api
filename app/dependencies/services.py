@@ -10,12 +10,14 @@ from app.providers.factory import LLMProviderFactory
 from app.repositories.chat import ChatRepository
 from app.repositories.message import MessageRepository
 from app.repositories.refresh_token import RefreshTokenRepository
+from app.repositories.uploaded_file import UploadedFileRepository
 from app.repositories.user import UserRepository
 from app.services.auth import AuthService
 from app.services.chat import ChatService
 from app.services.conversation import ConversationOrchestratorService
 from app.services.conversation_context import ConversationContextBuilder
 from app.services.conversation_summary import ConversationSummaryService
+from app.services.file_upload import FileUploadService
 from app.services.message import MessageService
 from app.services.rate_limit import RateLimitService
 from app.services.user import UserService
@@ -105,4 +107,13 @@ def get_conversation_service(
         summary_service=summary_service,
         system_prompt=settings.ai.system_prompt,
         rate_limit_service=rate_limit_service,
+    )
+
+
+def get_file_upload_service(
+    session: AsyncSession = Depends(get_session),
+) -> FileUploadService:
+    return FileUploadService(
+        chat_repository=ChatRepository(session=session),
+        file_repository=UploadedFileRepository(session=session),
     )
